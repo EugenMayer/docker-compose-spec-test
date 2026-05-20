@@ -1,0 +1,33 @@
+services:
+  # should run for 5 seconds and then die with exit 1
+  # this should be restart 2 times and then stay offline
+  test_die_failed:
+    image: debian:trixie
+    command: /wait-and-die.sh 5 1
+    restart: 'on-failure:2'
+    volumes:
+      - ./wait-and-die.sh:/wait-and-die.sh
+  # should run for 5 seconds and exit happily with code 0
+  # since we expect restart on failure, the container should not be restartd
+  test_die_happy:
+    image: debian:trixie
+    command: /wait-and-die.sh 5 0
+    restart: 'on-failure:2'
+    volumes:
+      - ./wait-and-die.sh:/wait-and-die.sh
+  # should stay healthy for 10 seconds, then become unhealth
+  # even though restart on failure is configured, unhealthy will not trigger this behavior
+  test_stay_become_unhealthy:
+    image: debian:trixie
+    command: /wait-forever.sh
+    restart: 'on-failure:2'
+    healthcheck:
+      test: ["CMD-SHELL", "./healt-simulator.sh 10"]
+      interval: 1s
+      start_period: 1s
+      start_interval: 2s
+      retries: 1
+      timeout: 10s
+    volumes:
+      - ./wait-forever.sh:/wait-forever.sh
+      - ./healt-simulator.sh:/healt-simulator.sh
